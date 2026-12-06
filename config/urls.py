@@ -15,14 +15,14 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
-from django.urls import path
-from apps.auth.view import LoginView, RefreshTokenView, MeView
-
+from django.urls import include, path
 from drf_spectacular.views import (
     SpectacularAPIView,
-    SpectacularSwaggerView,
     SpectacularRedocView,
+    SpectacularSwaggerView,
 )
+
+from apps.auth.view import LoginView, MeView, RefreshTokenView
 
 urlpatterns = [
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
@@ -39,4 +39,6 @@ urlpatterns = [
     path("api/v1/auth/token/", LoginView.as_view(), name="token_obtain_pair"),
     path("api/v1/auth/token/refresh/", RefreshTokenView.as_view(), name="token_refresh"),
     path("api/v1/auth/me/", MeView.as_view(), name="user_me"),
+    path("api/v1/events/", include("apps.events.urls")),
+    path("api/v1/admin/events/", include("apps.events.admin_urls")),
 ]
