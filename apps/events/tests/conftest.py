@@ -6,7 +6,9 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.events.models.event import Event
+from apps.events.models.session import Session
 from apps.events.models.track import Track
+from apps.speakers.models import Speaker
 
 
 @pytest.fixture
@@ -119,3 +121,37 @@ def track_data(draft_event):
         "name": "Workshop",
         "description": "Hands-on workshop sessions",
     }
+
+
+# Fixtures for Session model
+@pytest.fixture
+def session(track):
+    return Session.objects.create(
+        track=track,
+        title="Introduction to Django",
+        description="Introduction to Django fundamentals",
+        start_time=timezone.now() + timedelta(hours=2),
+        end_time=timezone.now() + timedelta(hours=3),
+    )
+
+
+@pytest.fixture
+def speaker(db):
+    return Speaker.objects.create(
+        name="Andi Pratama",
+        email="andi@example.com",
+        bio="Software engineer",
+        company="Tech Company",
+        job_title="Backend Developer",
+    )
+
+
+@pytest.fixture
+def another_speaker(db):
+    return Speaker.objects.create(
+        name="Budi Santoso",
+        email="budi@example.com",
+        bio="Technology enthusiast",
+        company="Digital Company",
+        job_title="Software Engineer",
+    )

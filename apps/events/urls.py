@@ -5,6 +5,7 @@ from apps.events.views.event_admin_views import (
     EventManageView,
 )
 from apps.events.views.event_public_views import EventDetailView, EventListView
+from apps.events.views.session_views import SessionDetailView, SessionListCreateView
 from apps.events.views.track_views import TrackDetailView, TrackListCreateView
 
 urlpatterns = [
@@ -15,4 +16,7 @@ urlpatterns = [
 
     path("tracks/", TrackListCreateView.as_view(), name="track_list"),
     path("tracks/<int:pk>/", TrackDetailView.as_view(), name="track_detail"),
+
+    path("sessions/", SessionListCreateView.as_view(), name="session_list"),
+    path("sessions/<int:pk>/", SessionDetailView.as_view(), name="session_detail"),
 ]
