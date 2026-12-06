@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'drf_spectacular',
 
     'apps.events',
+    'apps.speakers',
 ]
 
 REST_FRAMEWORK = {

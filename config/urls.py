@@ -41,4 +41,5 @@ urlpatterns = [
     path("api/v1/auth/me/", MeView.as_view(), name="user_me"),
     path("api/v1/events/", include("apps.events.urls")),
     path("api/v1/admin/events/", include("apps.events.admin_urls")),
+    path("api/v1/speakers/", include("apps.speakers.urls")),
 ]
