@@ -21,25 +21,18 @@ from drf_spectacular.views import (
     SpectacularRedocView,
     SpectacularSwaggerView,
 )
-
 from apps.auth.view import LoginView, MeView, RefreshTokenView
 
 urlpatterns = [
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
-    path(
-        "api/docs/",
-        SpectacularSwaggerView.as_view(url_name="schema"),
-        name="swagger-ui",
-    ),
-    path(
-        "api/redoc/",
-        SpectacularRedocView.as_view(url_name="schema"),
-        name="redoc",
-    ),
-    path("api/v1/auth/token/", LoginView.as_view(), name="token_obtain_pair"),
-    path("api/v1/auth/token/refresh/", RefreshTokenView.as_view(), name="token_refresh"),
-    path("api/v1/auth/me/", MeView.as_view(), name="user_me"),
-    path("api/v1/events/", include("apps.events.urls")),
-    path("api/v1/admin/events/", include("apps.events.admin_urls")),
-    path("api/v1/speakers/", include("apps.speakers.urls")),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
+
+    path("api/v1/", include([
+        path("auth/token/", LoginView.as_view(), name="token_obtain_pair"),
+        path("auth/token/refresh/", RefreshTokenView.as_view(), name="token_refresh"),
+        path("auth/me/", MeView.as_view(), name="user_me"),
+        path("", include("apps.events.urls")),
+        path("speakers/", include("apps.speakers.urls")),
+    ])),
 ]

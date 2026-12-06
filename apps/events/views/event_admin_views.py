@@ -3,7 +3,7 @@ from rest_framework import generics
 from rest_framework.permissions import IsAdminUser
 
 from apps.events.models.event import Event
-from apps.events.serializers import EventSerializer
+from apps.events.serializers.event_serializers import EventSerializer
 
 
 @extend_schema(tags=["Events"])

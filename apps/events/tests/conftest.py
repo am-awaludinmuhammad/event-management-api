@@ -6,6 +6,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.events.models.event import Event
+from apps.events.models.track import Track
 
 
 @pytest.fixture
@@ -99,3 +100,22 @@ def participant_client(api_client, participant):
         HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}"
     )
     return api_client
+
+
+# Fixtures for Track model
+@pytest.fixture
+def track(draft_event):
+    return Track.objects.create(
+        event=draft_event,
+        name="Main Stage",
+        description="Main conference sessions",
+    )
+
+
+@pytest.fixture
+def track_data(draft_event):
+    return {
+        "event": draft_event.id,
+        "name": "Workshop",
+        "description": "Hands-on workshop sessions",
+    }
