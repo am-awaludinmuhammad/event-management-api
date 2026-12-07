@@ -1,22 +1,37 @@
+
 from django.urls import path
 
 from apps.events.views.event_admin_views import (
     EventListCreateView,
     EventManageView,
 )
-from apps.events.views.event_public_views import EventDetailView, EventListView
-from apps.events.views.session_views import SessionDetailView, SessionListCreateView
-from apps.events.views.track_views import TrackDetailView, TrackListCreateView
+from apps.events.views.event_public_views import (
+    EventDetailView,
+    EventListView,
+)
+from apps.events.views.session_views import (
+    SessionDetailView,
+    SessionListCreateView,
+)
+from apps.events.views.track_views import (
+    TrackDetailView,
+    TrackListCreateView,
+)
 
 urlpatterns = [
+    # Public Events
     path("events/", EventListView.as_view(), name="event_list"),
     path("events/<slug:slug>/", EventDetailView.as_view(), name="event_detail"),
+
+    # Admin Events
     path("admin/events/", EventListCreateView.as_view(), name="admin_event_list"),
     path("admin/events/<int:pk>/", EventManageView.as_view(), name="admin_event_detail"),
 
-    path("tracks/", TrackListCreateView.as_view(), name="track_list"),
-    path("tracks/<int:pk>/", TrackDetailView.as_view(), name="track_detail"),
+    # Admin Tracks
+    path("admin/tracks/", TrackListCreateView.as_view(), name="admin_track_list"),
+    path("admin/tracks/<int:pk>/", TrackDetailView.as_view(), name="admin_track_detail"),
 
-    path("sessions/", SessionListCreateView.as_view(), name="session_list"),
-    path("sessions/<int:pk>/", SessionDetailView.as_view(), name="session_detail"),
+    # Admin Sessions
+    path("admin/sessions/", SessionListCreateView.as_view(), name="admin_session_list"),
+    path("admin/sessions/<int:pk>/", SessionDetailView.as_view(), name="admin_session_detail"),
 ]

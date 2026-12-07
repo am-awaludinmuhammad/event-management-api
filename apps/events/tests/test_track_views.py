@@ -7,49 +7,33 @@ from apps.events.models.track import Track
 pytestmark = pytest.mark.django_db
 
 
-# PUBLIC LIST
+# UNAUTHORIZED LIST
 
-def test_public_can_list_tracks(api_client, track):
-    response = api_client.get(reverse("track_list"))
+def test_unauthenticated_user_cannot_list_tracks(api_client):
+    response = api_client.get(reverse("admin_track_list"))
 
-    assert response.status_code == status.HTTP_200_OK
-    assert len(response.data) == 1
-    assert response.data[0]["id"] == track.id
-    assert response.data[0]["name"] == track.name
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
 
-def test_public_can_list_empty_tracks(api_client):
-    response = api_client.get(reverse("track_list"))
+# UNAUTHORIZED DETAIL
 
-    assert response.status_code == status.HTTP_200_OK
-    assert response.data == []
-
-
-# PUBLIC DETAIL
-
-def test_public_can_retrieve_track(api_client, track):
+def test_unauthenticated_user_cannot_retrieve_track(api_client, track):
     response = api_client.get(
-        reverse("track_detail", kwargs={"pk": track.pk})
+        reverse("admin_track_detail", kwargs={"pk": track.pk})
     )
 
-    assert response.status_code == status.HTTP_200_OK
-    assert response.data["id"] == track.id
-    assert response.data["name"] == track.name
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
+def test_non_admin_user_cannot_list_tracks(participant_client):
+    response = participant_client.get(reverse("admin_track_list"))
 
-def test_public_cannot_retrieve_nonexistent_track(api_client):
-    response = api_client.get(
-        reverse("track_detail", kwargs={"pk": 99999})
-    )
-
-    assert response.status_code == status.HTTP_404_NOT_FOUND
-
+    assert response.status_code == status.HTTP_403_FORBIDDEN
 
 # CREATE
 
 def test_admin_can_create_track(admin_client, track_data):
     response = admin_client.post(
-        reverse("track_list"),
+        reverse("admin_track_list"),
         track_data,
     )
 
@@ -60,14 +44,14 @@ def test_admin_can_create_track(admin_client, track_data):
 
 
 def test_anonymous_cannot_create_track(api_client, track_data):
-    response = api_client.post(reverse("track_list"), track_data)
+    response = api_client.post(reverse("admin_track_list"), track_data)
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
 
 def test_participant_cannot_create_track(participant_client, track_data):
     response = participant_client.post(
-        reverse("track_list"),
+        reverse("admin_track_list"),
         track_data,
     )
 
@@ -76,7 +60,7 @@ def test_participant_cannot_create_track(participant_client, track_data):
 
 def test_admin_cannot_create_track_without_event(admin_client):
     response = admin_client.post(
-        reverse("track_list"),
+        reverse("admin_track_list"),
         {
             "name": "Workshop",
             "description": "Workshop sessions",
@@ -93,7 +77,7 @@ def test_admin_cannot_create_track_with_invalid_event(
     track_data["event"] = 99999
 
     response = admin_client.post(
-        reverse("track_list"),
+        reverse("admin_track_list"),
         track_data,
     )
 
@@ -104,7 +88,7 @@ def test_admin_cannot_create_track_with_invalid_event(
 
 def test_admin_can_update_track(admin_client, track):
     response = admin_client.patch(
-        reverse("track_detail", kwargs={"pk": track.pk}),
+        reverse("admin_track_detail", kwargs={"pk": track.pk}),
         {"name": "Updated Main Stage"},
     )
 
@@ -116,7 +100,7 @@ def test_admin_can_update_track(admin_client, track):
 
 def test_anonymous_cannot_update_track(api_client, track):
     response = api_client.patch(
-        reverse("track_detail", kwargs={"pk": track.pk}),
+        reverse("admin_track_detail", kwargs={"pk": track.pk}),
         {"name": "Updated Main Stage"},
     )
 
@@ -125,7 +109,7 @@ def test_anonymous_cannot_update_track(api_client, track):
 
 def test_participant_cannot_update_track(participant_client, track):
     response = participant_client.patch(
-        reverse("track_detail", kwargs={"pk": track.pk}),
+        reverse("admin_track_detail", kwargs={"pk": track.pk}),
         {"name": "Updated Main Stage"},
     )
 
@@ -136,7 +120,7 @@ def test_participant_cannot_update_track(participant_client, track):
 
 def test_admin_can_delete_track(admin_client, track):
     response = admin_client.delete(
-        reverse("track_detail", kwargs={"pk": track.pk})
+        reverse("admin_track_detail", kwargs={"pk": track.pk})
     )
 
     assert response.status_code == status.HTTP_204_NO_CONTENT
@@ -145,7 +129,7 @@ def test_admin_can_delete_track(admin_client, track):
 
 def test_anonymous_cannot_delete_track(api_client, track):
     response = api_client.delete(
-        reverse("track_detail", kwargs={"pk": track.pk})
+        reverse("admin_track_detail", kwargs={"pk": track.pk})
     )
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
@@ -154,7 +138,7 @@ def test_anonymous_cannot_delete_track(api_client, track):
 
 def test_participant_cannot_delete_track(participant_client, track):
     response = participant_client.delete(
-        reverse("track_detail", kwargs={"pk": track.pk})
+        reverse("admin_track_detail", kwargs={"pk": track.pk})
     )
 
     assert response.status_code == status.HTTP_403_FORBIDDEN

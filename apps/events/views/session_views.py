@@ -1,6 +1,6 @@
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.permissions import IsAdminUser
 
 from apps.events.models.session import Session
 from apps.events.serializers.session_serializers import SessionSerializer
@@ -10,21 +10,11 @@ from apps.events.serializers.session_serializers import SessionSerializer
 class SessionListCreateView(generics.ListCreateAPIView):
     queryset = Session.objects.all()
     serializer_class = SessionSerializer
-
-    def get_permissions(self):
-        if self.request.method == "GET":
-            return [AllowAny()]
-
-        return [IsAdminUser()]
+    permission_classes = [IsAdminUser]
 
 
 @extend_schema(tags=["Sessions"])
 class SessionDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Session.objects.all()
     serializer_class = SessionSerializer
-
-    def get_permissions(self):
-        if self.request.method == "GET":
-            return [AllowAny()]
-
-        return [IsAdminUser()]
+    permission_classes = [IsAdminUser]
