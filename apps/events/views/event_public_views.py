@@ -4,12 +4,14 @@ from rest_framework.permissions import AllowAny
 
 from apps.events.models.event import Event
 from apps.events.serializers.event_serializers import EventSerializer
+from common.pagination import StandardPagination
 
 
 @extend_schema(tags=["Events"])
 class EventListView(generics.ListAPIView):
     serializer_class = EventSerializer
     permission_classes = [AllowAny]
+    pagination_class = StandardPagination
 
     def get_queryset(self):
         return Event.objects.filter(

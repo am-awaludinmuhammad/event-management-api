@@ -29,10 +29,21 @@ def test_admin_can_list_all_events(admin_client, events_with_different_statuses)
     assert response.status_code == status.HTTP_200_OK
 
     returned_statuses = {
-        event["status"] for event in response.data
+        event["status"] for event in response.data["results"]
     }
 
     assert returned_statuses == set(Event.Status.values)
+    assert response.data["count"] == len(Event.Status.values)
+
+
+@pytest.mark.django_db
+def test_admin_event_list_is_paginated(admin_client, events_with_different_statuses):
+    response = admin_client.get(BASE_URL, {"page_size": 1})
+
+    assert response.status_code == status.HTTP_200_OK
+    assert len(response.data["results"]) == 1
+    assert response.data["count"] == len(Event.Status.values)
+    assert response.data["next"] is not None
 
 
 @pytest.mark.django_db
