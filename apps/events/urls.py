@@ -17,11 +17,13 @@ from apps.events.views.track_views import (
     TrackDetailView,
     TrackListCreateView,
 )
+from apps.events.views.registration_views import RegistrationCreateView
 
 urlpatterns = [
     # Public Events
     path("events/", EventListView.as_view(), name="event_list"),
     path("events/<slug:slug>/", EventDetailView.as_view(), name="event_detail"),
+    path("registrations/", RegistrationCreateView.as_view(), name="registration_create",),
 
     # Admin Events
     path("admin/events/", EventListCreateView.as_view(), name="admin_event_list"),

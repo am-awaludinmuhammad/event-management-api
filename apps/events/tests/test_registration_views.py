@@ -1,0 +1,266 @@
+
+from django.urls import reverse
+import pytest
+from django.contrib.auth import get_user_model
+from rest_framework import status
+
+from apps.events.models.registration import Registration
+
+User = get_user_model()
+
+REGISTRATION_URL = reverse('registration_create')
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def registration_payload(published_event):
+    return {
+        "event": published_event.pk,
+        "attendee_name": "John Doe",
+        "attendee_email": "john@example.com",
+        "attendee_phone": "08123456789",
+    }
+
+@pytest.fixture
+def participant_user(django_user_model):
+    return django_user_model.objects.create_user(
+        username="john",
+        email="john@example.com",
+        password="testpassword123",
+        is_staff=False,
+    )
+
+def test_guest_can_create_registration(api_client, registration_payload):
+    response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+
+    assert Registration.objects.count() == 1
+
+    registration = Registration.objects.get()
+
+    assert registration.attendee_name == "John Doe"
+    assert registration.attendee_email == "john@example.com"
+    assert registration.attendee_phone == "08123456789"
+
+    assert registration.user.email == "john@example.com"
+    assert registration.user.is_staff is False
+    assert registration.user.is_superuser is False
+    assert not registration.user.has_usable_password()
+
+def test_existing_user_is_reused(
+    api_client,
+    participant_user,
+    registration_payload,
+):
+    participant_user.email = "john@example.com"
+    participant_user.save(update_fields=["email"])
+
+    response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+
+    registration = Registration.objects.get()
+
+    assert registration.user == participant_user
+    assert User.objects.filter(email="john@example.com").count() == 1
+
+def test_authenticated_user_can_create_registration(
+    api_client,
+    participant_user,
+    registration_payload,
+):
+    api_client.force_authenticate(user=participant_user)
+
+    response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+
+    registration = Registration.objects.get()
+
+    assert registration.user == participant_user
+
+def test_duplicate_registration_returns_400(api_client, registration_payload):
+    first_response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert first_response.status_code == status.HTTP_201_CREATED
+
+    second_response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert second_response.status_code == status.HTTP_400_BAD_REQUEST
+
+    assert Registration.objects.count() == 1
+
+def test_registration_with_invalid_event_returns_400(api_client, registration_payload,):
+    registration_payload["event"] = 999999
+
+    response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert Registration.objects.count() == 0
+
+def test_registration_with_missing_required_fields_returns_400(api_client):
+    response = api_client.post(
+        REGISTRATION_URL,
+        {},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert Registration.objects.count() == 0
+
+def test_registration_with_invalid_email_returns_400(api_client, registration_payload):
+    registration_payload["attendee_email"] = "invalid-email"
+
+    response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert Registration.objects.count() == 0
+
+
+def test_can_register_when_capacity_is_available(
+    api_client,
+    published_event,
+    registration_payload,
+):
+    published_event.capacity = 2
+    published_event.save(update_fields=["capacity"])
+
+    response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert Registration.objects.filter(event=published_event).count() == 1
+
+
+def test_can_register_last_available_slot(
+    api_client,
+    published_event,
+    registration_payload,
+    participant_user,
+    django_user_model,
+):
+    published_event.capacity = 2
+    published_event.save(update_fields=["capacity"])
+
+    Registration.objects.create(
+        user=participant_user,
+        event=published_event,
+        attendee_name="Existing Attendee",
+        attendee_email="existing@example.com",
+    )
+
+    another_user = django_user_model.objects.create_user(
+        username="jane",
+        email="jane@example.com",
+        password="testpassword123",
+    )
+
+    registration_payload["attendee_name"] = "Leo"
+    registration_payload["attendee_email"] = "leo@example.com"
+
+    response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert Registration.objects.filter(event=published_event).count() == 2
+
+
+def test_cannot_register_when_capacity_is_full(
+    api_client,
+    published_event,
+    registration_payload,
+    participant_user,
+):
+    published_event.capacity = 1
+    published_event.save(update_fields=["capacity"])
+
+    Registration.objects.create(
+        user=participant_user,
+        event=published_event,
+        attendee_name="Existing Attendee",
+        attendee_email="existing@example.com",
+    )
+
+    response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert Registration.objects.filter(event=published_event).count() == 1
+
+
+def test_cannot_register_when_capacity_is_exceeded(
+    api_client,
+    published_event,
+    registration_payload,
+    participant_user,
+):
+    published_event.capacity = 2
+    published_event.save(update_fields=["capacity"])
+
+    # Fill the event capacity.
+    Registration.objects.create(
+        user=participant_user,
+        event=published_event,
+        attendee_name="Attendee One",
+        attendee_email="one@example.com",
+    )
+
+    another_user = type(participant_user).objects.create_user(
+        username="attendee2",
+        email="two@example.com",
+    )
+
+    Registration.objects.create(
+        user=another_user,
+        event=published_event,
+        attendee_name="Attendee Two",
+        attendee_email="two@example.com",
+    )
+
+    response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert Registration.objects.filter(event=published_event).count() == 2
