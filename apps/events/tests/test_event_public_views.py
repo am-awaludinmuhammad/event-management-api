@@ -50,3 +50,51 @@ def test_public_only_returns_published_events(
         event_data["slug"]
         for event_data in response.data["results"]
     } == {published_event.slug}
+
+
+@pytest.mark.django_db
+def test_public_event_detail_includes_tracks_and_sessions(
+    api_client,
+    published_event,
+    speaker,
+):
+    from datetime import timedelta
+
+    from apps.events.models.session import Session
+    from apps.events.models.track import Track
+
+    track = Track.objects.create(event=published_event, name="Main Stage")
+    later = Session.objects.create(
+        track=track,
+        title="Later Session",
+        start_time=published_event.start_date + timedelta(hours=3),
+        end_time=published_event.start_date + timedelta(hours=4),
+    )
+    earlier = Session.objects.create(
+        track=track,
+        title="Earlier Session",
+        start_time=published_event.start_date + timedelta(hours=1),
+        end_time=published_event.start_date + timedelta(hours=2),
+    )
+    earlier.speakers.add(speaker)
+
+    response = api_client.get(
+        reverse("event_detail", kwargs={"slug": published_event.slug})
+    )
+
+    assert response.status_code == 200
+    assert [t["name"] for t in response.data["tracks"]] == ["Main Stage"]
+
+    sessions = response.data["tracks"][0]["sessions"]
+    assert [s["id"] for s in sessions] == [earlier.id, later.id]
+    assert sessions[0]["speakers"][0]["name"] == speaker.name
+    assert sessions[1]["speakers"] == []
+
+
+@pytest.mark.django_db
+def test_public_event_detail_hides_draft_event_agenda(api_client, draft_event):
+    response = api_client.get(
+        reverse("event_detail", kwargs={"slug": draft_event.slug})
+    )
+
+    assert response.status_code == 404

@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import serializers
 
@@ -36,4 +37,11 @@ class RegistrationCreateSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-        return create_registration(validated_data)
+        try:
+            return create_registration(validated_data)
+        except DjangoValidationError as exc:
+            # Business-rule errors (event full, not published, duplicate)
+            # must be a 400 instead of an unhandled server error.
+            raise serializers.ValidationError({
+                "non_field_errors": exc.messages
+            })

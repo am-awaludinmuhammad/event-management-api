@@ -40,13 +40,18 @@ def test_non_admin_user_cannot_retrieve_session(participant_client, session):
 # CREATE
 
 def test_admin_can_create_session(admin_client, track, speaker):
+    from datetime import timedelta
+
+    start_time = track.event.start_date + timedelta(hours=3)
+    end_time = start_time + timedelta(hours=1)
+
     data = {
         "track": track.id,
         "speakers": [speaker.id],
         "title": "Advanced Django",
         "description": "Advanced Django concepts",
-        "start_time": "2026-12-20T10:00:00+07:00",
-        "end_time": "2026-12-20T11:00:00+07:00",
+        "start_time": start_time.isoformat(),
+        "end_time": end_time.isoformat(),
     }
 
     response = admin_client.post(reverse("admin_session_list"), data)

@@ -130,8 +130,8 @@ def session(track):
         track=track,
         title="Introduction to Django",
         description="Introduction to Django fundamentals",
-        start_time=timezone.now() + timedelta(hours=2),
-        end_time=timezone.now() + timedelta(hours=3),
+        start_time=track.event.start_date + timedelta(hours=1),
+        end_time=track.event.start_date + timedelta(hours=2),
     )
 
 

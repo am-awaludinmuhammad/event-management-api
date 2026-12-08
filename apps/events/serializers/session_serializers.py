@@ -99,4 +99,32 @@ class SessionSerializer(serializers.ModelSerializer):
                     )
                 })
 
+        # Check speaker scheduling conflicts across all tracks
+        speakers = attrs.get(
+            "speakers",
+            instance.speakers.all() if instance else [],
+        )
+
+        if speakers and start_time and end_time:
+            conflicting_sessions = Session.objects.filter(
+                speakers__in=speakers,
+                start_time__lt=end_time,
+                end_time__gt=start_time,
+            ).exclude(
+                track__event__status="cancelled"
+            ).distinct()
+
+            if instance:
+                conflicting_sessions = conflicting_sessions.exclude(
+                    pk=instance.pk
+                )
+
+            if conflicting_sessions.exists():
+                raise serializers.ValidationError({
+                    "speakers": (
+                        "One or more speakers are already assigned "
+                        "to another session during this time."
+                    )
+                })
+
         return attrs

@@ -264,3 +264,52 @@ def test_cannot_register_when_capacity_is_exceeded(
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert Registration.objects.filter(event=published_event).count() == 2
+
+
+def test_register_full_event_returns_400_with_message(
+    api_client,
+    published_event,
+    participant_user,
+):
+    published_event.capacity = 1
+    published_event.save(update_fields=["capacity"])
+
+    Registration.objects.create(
+        user=participant_user,
+        event=published_event,
+        attendee_name="Existing Attendee",
+        attendee_email=participant_user.email,
+    )
+
+    response = api_client.post(
+        REGISTRATION_URL,
+        {
+            "event": published_event.pk,
+            "attendee_name": "Another Person",
+            "attendee_email": "another@example.com",
+        },
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "full" in response.data["non_field_errors"][0]
+    assert Registration.objects.filter(event=published_event).count() == 1
+
+
+def test_register_draft_event_returns_400_with_message(
+    api_client,
+    draft_event,
+):
+    response = api_client.post(
+        REGISTRATION_URL,
+        {
+            "event": draft_event.pk,
+            "attendee_name": "John Doe",
+            "attendee_email": "john@example.com",
+        },
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "published" in response.data["non_field_errors"][0]
+    assert Registration.objects.count() == 0

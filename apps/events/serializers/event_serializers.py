@@ -2,6 +2,9 @@
 from rest_framework import serializers
 
 from apps.events.models.event import Event
+from apps.events.models.session import Session
+from apps.events.models.track import Track
+from apps.events.serializers.session_serializers import SessionSpeakerSerializer
 
 
 class EventSerializer(serializers.ModelSerializer):
@@ -52,3 +55,39 @@ class EventSerializer(serializers.ModelSerializer):
             })
 
         return attrs
+
+
+class PublicSessionSerializer(serializers.ModelSerializer):
+    speakers = SessionSpeakerSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Session
+        fields = [
+            "id",
+            "title",
+            "description",
+            "start_time",
+            "end_time",
+            "speakers",
+        ]
+
+
+class PublicTrackSerializer(serializers.ModelSerializer):
+    sessions = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Track
+        fields = ["id", "name", "description", "sessions"]
+
+    def get_sessions(self, track):
+        # Uses the prefetched, start_time-ordered sessions of the view.
+        return PublicSessionSerializer(track.sessions.all(), many=True).data
+
+
+class PublicEventDetailSerializer(EventSerializer):
+    """Event detail for public pages, including its agenda."""
+
+    tracks = PublicTrackSerializer(many=True, read_only=True)
+
+    class Meta(EventSerializer.Meta):
+        fields = EventSerializer.Meta.fields + ["tracks"]
