@@ -286,3 +286,62 @@ def test_session_response_includes_speaker_details(admin_client, session, speake
     item = response.data[0]
     assert item["speakers"] == [speaker.id]
     assert item["speakers_detail"][0]["name"] == speaker.name
+
+
+# EVENT DATE RANGE
+
+def test_admin_cannot_create_session_before_event_start(admin_client, track):
+    from datetime import timedelta
+
+    event = track.event
+
+    data = {
+        "track": track.id,
+        "title": "Too Early Session",
+        "start_time": (event.start_date - timedelta(hours=1)).isoformat(),
+        "end_time": (event.start_date + timedelta(hours=1)).isoformat(),
+    }
+
+    response = admin_client.post(reverse("admin_session_list"), data)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "start_time" in response.data
+
+
+def test_admin_cannot_create_session_after_event_end(admin_client, track):
+    from datetime import timedelta
+
+    event = track.event
+
+    data = {
+        "track": track.id,
+        "title": "Too Late Session",
+        "start_time": (event.end_date - timedelta(hours=1)).isoformat(),
+        "end_time": (event.end_date + timedelta(hours=1)).isoformat(),
+    }
+
+    response = admin_client.post(reverse("admin_session_list"), data)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "end_time" in response.data
+
+
+def test_admin_cannot_update_session_outside_event_range(admin_client, track):
+    from datetime import timedelta
+
+    event = track.event
+
+    in_range_session = Session.objects.create(
+        track=track,
+        title="In Range Session",
+        start_time=event.start_date + timedelta(hours=1),
+        end_time=event.start_date + timedelta(hours=2),
+    )
+
+    response = admin_client.patch(
+        reverse("admin_session_detail", kwargs={"pk": in_range_session.pk}),
+        {"end_time": (event.end_date + timedelta(hours=1)).isoformat()},
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "end_time" in response.data
