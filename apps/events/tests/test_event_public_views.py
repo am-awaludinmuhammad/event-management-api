@@ -1,3 +1,4 @@
+
 import pytest
 from django.urls import reverse
 
@@ -6,11 +7,14 @@ from apps.events.models.event import Event
 
 @pytest.mark.django_db
 def test_public_can_list_published_events(api_client, published_event):
-    response = api_client.get("/api/v1/events/")
+    response = api_client.get(reverse("event_list"))
 
     assert response.status_code == 200
-    assert len(response.data) == 1
-    assert response.data[0]["slug"] == published_event.slug
+    assert response.data["count"] == 1
+    assert response.data["next"] is None
+    assert response.data["previous"] is None
+    assert len(response.data["results"]) == 1
+    assert response.data["results"][0]["slug"] == published_event.slug
 
 
 @pytest.mark.django_db
@@ -37,10 +41,12 @@ def test_public_only_returns_published_events(
         status=Event.Status.CANCELLED,
     )
 
-    response = api_client.get(reverse('event_list'))
+    response = api_client.get(reverse("event_list"))
 
     assert response.status_code == 200
+    assert response.data["count"] == 1
 
     assert {
-        event["slug"] for event in response.data
+        event_data["slug"]
+        for event_data in response.data["results"]
     } == {published_event.slug}
