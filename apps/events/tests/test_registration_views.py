@@ -14,6 +14,16 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
+def registration(participant_user, published_event):
+    return Registration.objects.create(
+        user=participant_user,
+        event=published_event,
+        attendee_name="Andi Pratama",
+        attendee_email="andi@example.com",
+        attendee_phone="08123456789",
+    )
+
+@pytest.fixture
 def registration_payload(published_event):
     return {
         "event": published_event.pk,
@@ -313,3 +323,22 @@ def test_register_draft_event_returns_400_with_message(
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "published" in response.data["non_field_errors"][0]
     assert Registration.objects.count() == 0
+
+
+# ADMIN LIST
+
+def test_admin_can_list_registrations(admin_client, registration):
+    response = admin_client.get(reverse("admin_registration_list"))
+
+    assert response.status_code == status.HTTP_200_OK
+    assert len(response.data["results"]) == 1
+    assert response.data["results"][0]["id"] == registration.id
+    assert response.data["results"][0]["event"] == registration.event_id
+    assert (
+        response.data["results"][0]["attendee_name"]
+        == registration.attendee_name
+    )
+    assert (
+        response.data["results"][0]["attendee_email"]
+        == registration.attendee_email
+    )

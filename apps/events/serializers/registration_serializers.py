@@ -45,3 +45,29 @@ class RegistrationCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({
                 "non_field_errors": exc.messages
             })
+
+
+class RegistrationListSerializer(serializers.ModelSerializer):
+    event_title = serializers.CharField(
+        source="event.title",
+        read_only=True,
+    )
+    event_start_date = serializers.DateTimeField(
+        source="event.start_date",
+        read_only=True,
+    )
+
+    class Meta:
+        model = Registration
+        fields = [
+            "id",
+            "event",
+            "event_title",
+            "event_start_date",
+            "attendee_name",
+            "attendee_email",
+            "attendee_phone",
+            "created_at",
+        ]
+        read_only_fields = fields
+

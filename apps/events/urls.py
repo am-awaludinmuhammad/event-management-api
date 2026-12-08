@@ -17,7 +17,10 @@ from apps.events.views.track_views import (
     TrackDetailView,
     TrackListCreateView,
 )
-from apps.events.views.registration_views import RegistrationCreateView
+from apps.events.views.registration_views import (
+  RegistrationCreateView, 
+  RegistrationListView,
+)
 
 urlpatterns = [
     # Public Events
@@ -36,4 +39,6 @@ urlpatterns = [
     # Admin Sessions
     path("admin/sessions/", SessionListCreateView.as_view(), name="admin_session_list"),
     path("admin/sessions/<int:pk>/", SessionDetailView.as_view(), name="admin_session_detail"),
+
+    path("admin/registrations/", RegistrationListView.as_view(), name="admin_registration_list",),
 ]
