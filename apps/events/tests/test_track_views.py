@@ -143,3 +143,14 @@ def test_participant_cannot_delete_track(participant_client, track):
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert Track.objects.filter(pk=track.pk).exists()
+
+@pytest.mark.django_db
+def test_admin_can_filter_tracks_by_event(admin_client, track):
+    url = reverse("admin_track_list")
+
+    matching = admin_client.get(url, {"event": track.event_id})
+    other = admin_client.get(url, {"event": track.event_id + 999})
+
+    assert matching.status_code == status.HTTP_200_OK
+    assert [track_data["id"] for track_data in matching.data] == [track.id]
+    assert other.data == []

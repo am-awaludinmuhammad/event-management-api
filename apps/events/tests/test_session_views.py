@@ -262,3 +262,27 @@ def test_participant_cannot_delete_session(participant_client, session):
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert Session.objects.filter(pk=session.pk).exists()
+
+@pytest.mark.django_db
+def test_admin_can_filter_sessions_by_event_and_track(admin_client, session):
+    url = reverse("admin_session_list")
+
+    by_event = admin_client.get(url, {"event": session.track.event_id})
+    by_track = admin_client.get(url, {"track": session.track_id})
+    other = admin_client.get(url, {"event": session.track.event_id + 999})
+
+    assert [s["id"] for s in by_event.data] == [session.id]
+    assert [s["id"] for s in by_track.data] == [session.id]
+    assert other.data == []
+
+
+@pytest.mark.django_db
+def test_session_response_includes_speaker_details(admin_client, session, speaker):
+    session.speakers.add(speaker)
+
+    response = admin_client.get(reverse("admin_session_list"))
+
+    assert response.status_code == status.HTTP_200_OK
+    item = response.data[0]
+    assert item["speakers"] == [speaker.id]
+    assert item["speakers_detail"][0]["name"] == speaker.name

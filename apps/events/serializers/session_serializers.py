@@ -1,15 +1,27 @@
 from rest_framework import serializers
 
 from apps.events.models.session import Session
+from apps.speakers.models import Speaker
+
+
+class SessionSpeakerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Speaker
+        fields = ["id", "name", "company", "job_title", "photo"]
 
 
 class SessionSerializer(serializers.ModelSerializer):
+    speakers_detail = SessionSpeakerSerializer(
+        source="speakers", many=True, read_only=True
+    )
+
     class Meta:
         model = Session
         fields = [
             "id",
             "track",
             "speakers",
+            "speakers_detail",
             "title",
             "description",
             "start_time",

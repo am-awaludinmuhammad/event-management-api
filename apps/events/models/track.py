@@ -14,7 +14,7 @@ class Track(BaseModel):
     description = models.TextField(blank=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["created_at"]
         constraints = [
             models.UniqueConstraint(
                 fields=["event", "name"],
