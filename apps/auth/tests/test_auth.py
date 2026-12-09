@@ -115,3 +115,44 @@ def test_access_protected_endpoint_with_valid_token(
     )
 
     assert response.status_code == status.HTTP_200_OK
+
+
+@pytest.mark.django_db
+def test_me_returns_is_staff_true_for_admin(api_client, access_token):
+    api_client.credentials(
+        HTTP_AUTHORIZATION=f"Bearer {access_token}"
+    )
+
+    response = api_client.get(
+        reverse("user_me")
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data["is_staff"] is True
+
+
+@pytest.mark.django_db
+def test_me_returns_is_staff_false_for_normal_user(
+    api_client, django_user_model
+):
+    django_user_model.objects.create_user(
+        username="normal_user",
+        password="testpassword123",
+    )
+    token = api_client.post(
+        reverse("token_obtain_pair"),
+        {
+            "username": "normal_user",
+            "password": "testpassword123",
+        },
+    ).data["access"]
+    api_client.credentials(
+        HTTP_AUTHORIZATION=f"Bearer {token}"
+    )
+
+    response = api_client.get(
+        reverse("user_me")
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data["is_staff"] is False
