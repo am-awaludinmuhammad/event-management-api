@@ -9,22 +9,29 @@ pytestmark = pytest.mark.django_db
 
 
 # PUBLIC LIST
-
 def test_public_can_list_speakers(api_client, speaker):
     response = api_client.get(reverse("speaker_list"))
 
     assert response.status_code == status.HTTP_200_OK
-    assert len(response.data) == 1
-    assert response.data[0]["id"] == speaker.id
-    assert response.data[0]["name"] == speaker.name
+    assert response.data["count"] == 1
+    assert response.data["next"] is None
+    assert response.data["previous"] is None
+
+    results = response.data["results"]
+
+    assert len(results) == 1
+    assert results[0]["id"] == speaker.id
+    assert results[0]["name"] == speaker.name
 
 
 def test_public_can_list_empty_speakers(api_client):
     response = api_client.get(reverse("speaker_list"))
 
     assert response.status_code == status.HTTP_200_OK
-    assert response.data == []
-
+    assert response.data["count"] == 0
+    assert response.data["next"] is None
+    assert response.data["previous"] is None
+    assert response.data["results"] == []
 
 # PUBLIC DETAIL
 
