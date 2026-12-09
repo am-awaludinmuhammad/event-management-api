@@ -194,3 +194,29 @@ def test_participant_cannot_delete_speaker(participant_client, speaker):
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert Speaker.objects.filter(pk=speaker.pk).exists()
+
+
+def test_public_can_search_speakers_by_name(api_client, speaker):
+    Speaker.objects.create(name="Budi Santoso", email="budi@example.com")
+
+    response = api_client.get(reverse("speaker_list"), {"search": "ANDI"})
+
+    assert response.status_code == status.HTTP_200_OK
+    assert [s["id"] for s in response.data["results"]] == [speaker.id]
+
+
+def test_speaker_search_without_match_returns_empty(api_client, speaker):
+    response = api_client.get(reverse("speaker_list"), {"search": "zzz"})
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data["count"] == 0
+    assert response.data["results"] == []
+
+
+def test_speaker_search_does_not_match_email(api_client, speaker):
+    response = api_client.get(
+        reverse("speaker_list"),
+        {"search": speaker.email},
+    )
+
+    assert response.data["count"] == 0
