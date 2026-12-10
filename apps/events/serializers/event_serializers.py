@@ -8,6 +8,8 @@ from apps.events.serializers.session_serializers import SessionSpeakerSerializer
 
 
 class EventSerializer(serializers.ModelSerializer):
+    event_registration_count = serializers.IntegerField(read_only=True)
+
     class Meta:
         model = Event
         fields = [
@@ -24,6 +26,7 @@ class EventSerializer(serializers.ModelSerializer):
             "status",
             "created_at",
             "updated_at",
+            "event_registration_count",
         ]
         read_only_fields = [
             "id",

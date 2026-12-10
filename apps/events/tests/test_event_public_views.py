@@ -204,3 +204,17 @@ def test_public_event_list_rejects_invalid_date(api_client):
 
     assert response.status_code == 400
     assert "start_date_from" in response.data
+
+
+@pytest.mark.django_db
+def test_public_event_responses_hide_registration_count(
+    api_client,
+    published_event,
+):
+    list_response = api_client.get(reverse("event_list"))
+    detail_response = api_client.get(
+        reverse("event_detail", kwargs={"slug": published_event.slug})
+    )
+
+    assert "event_registration_count" not in list_response.data["results"][0]
+    assert "event_registration_count" not in detail_response.data
