@@ -392,3 +392,38 @@ def test_participant_cannot_delete_registration(participant_client, registration
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert Registration.objects.filter(pk=registration.pk).exists()
+
+
+# ADMIN LIST FILTER
+
+def test_admin_can_filter_registrations_by_event(
+    admin_client,
+    admin_user,
+    registration,
+    draft_event,
+):
+    other = Registration.objects.create(
+        user=admin_user,
+        event=draft_event,
+        attendee_name="Budi",
+        attendee_email="budi@example.com",
+    )
+
+    response = admin_client.get(
+        reverse("admin_registration_list"),
+        {"event": draft_event.pk},
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data["count"] == 1
+    assert response.data["results"][0]["id"] == other.id
+
+
+def test_registration_filter_with_invalid_event_returns_400(admin_client):
+    response = admin_client.get(
+        reverse("admin_registration_list"),
+        {"event": "abc"},
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "event" in response.data
