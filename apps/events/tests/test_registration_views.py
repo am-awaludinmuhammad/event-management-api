@@ -342,3 +342,53 @@ def test_admin_can_list_registrations(admin_client, registration):
         response.data["results"][0]["attendee_email"]
         == registration.attendee_email
     )
+
+
+# ADMIN DELETE
+
+def test_admin_can_delete_registration(admin_client, registration):
+    response = admin_client.delete(
+        reverse("admin_registration_delete", kwargs={"pk": registration.pk})
+    )
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert not Registration.objects.filter(pk=registration.pk).exists()
+
+
+def test_deleting_registration_frees_event_capacity(
+    admin_client,
+    registration,
+    published_event,
+    registration_payload,
+    api_client,
+):
+    published_event.capacity = 1
+    published_event.save()
+
+    admin_client.delete(
+        reverse("admin_registration_delete", kwargs={"pk": registration.pk})
+    )
+    response = api_client.post(
+        REGISTRATION_URL,
+        registration_payload,
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+
+
+def test_deleting_missing_registration_returns_404(admin_client):
+    response = admin_client.delete(
+        reverse("admin_registration_delete", kwargs={"pk": 999999})
+    )
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+def test_participant_cannot_delete_registration(participant_client, registration):
+    response = participant_client.delete(
+        reverse("admin_registration_delete", kwargs={"pk": registration.pk})
+    )
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert Registration.objects.filter(pk=registration.pk).exists()

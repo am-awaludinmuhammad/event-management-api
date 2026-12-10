@@ -26,3 +26,9 @@ class RegistrationListView(generics.ListAPIView):
     serializer_class = RegistrationListSerializer
     pagination_class = StandardPagination
     permission_classes = [IsAdminUser]
+
+
+@extend_schema(tags=["Registrations"])
+class RegistrationDeleteView(generics.DestroyAPIView):
+    queryset = Registration.objects.all()
+    permission_classes = [IsAdminUser]
