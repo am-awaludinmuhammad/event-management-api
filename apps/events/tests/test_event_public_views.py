@@ -133,3 +133,74 @@ def test_public_event_list_excludes_events_that_already_started(
     assert response.status_code == 200
     assert response.data["count"] == 1
     assert response.data["results"][0]["slug"] == upcoming_event.slug
+
+
+@pytest.mark.django_db
+def test_public_can_search_events_by_title_or_venue(
+    api_client,
+    admin_user,
+    event_data,
+):
+    for title, venue_name in [
+        ("Python Meetup", "Bali Hall"),
+        ("Rust Day", "Python Arena"),
+        ("Go Day", "Surabaya Hall"),
+    ]:
+        Event.objects.create(
+            created_by=admin_user,
+            **{**event_data, "title": title, "venue_name": venue_name},
+            status=Event.Status.PUBLISHED,
+        )
+
+    response = api_client.get(reverse("event_list"), {"search": "python"})
+
+    assert response.status_code == 200
+    assert {event["title"] for event in response.data["results"]} == {
+        "Python Meetup",
+        "Rust Day",
+    }
+
+
+@pytest.mark.django_db
+def test_public_can_filter_events_by_date_range(
+    api_client,
+    admin_user,
+    event_data,
+):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    for title, days in [("Soon", 5), ("Later", 20), ("Much Later", 40)]:
+        Event.objects.create(
+            created_by=admin_user,
+            **{
+                **event_data,
+                "title": title,
+                "start_date": timezone.now() + timedelta(days=days),
+                "end_date": timezone.now() + timedelta(days=days, hours=8),
+            },
+            status=Event.Status.PUBLISHED,
+        )
+
+    date_from = (timezone.now() + timedelta(days=10)).date().isoformat()
+    date_to = (timezone.now() + timedelta(days=30)).date().isoformat()
+
+    response = api_client.get(
+        reverse("event_list"),
+        {"start_date_from": date_from, "start_date_to": date_to},
+    )
+
+    assert response.status_code == 200
+    assert [event["title"] for event in response.data["results"]] == ["Later"]
+
+
+@pytest.mark.django_db
+def test_public_event_list_rejects_invalid_date(api_client):
+    response = api_client.get(
+        reverse("event_list"),
+        {"start_date_from": "not-a-date"},
+    )
+
+    assert response.status_code == 400
+    assert "start_date_from" in response.data
