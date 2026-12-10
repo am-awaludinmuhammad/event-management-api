@@ -98,3 +98,38 @@ def test_public_event_detail_hides_draft_event_agenda(api_client, draft_event):
     )
 
     assert response.status_code == 404
+
+
+@pytest.mark.django_db
+def test_public_event_list_excludes_events_that_already_started(
+    api_client,
+    admin_user,
+    event_data,
+):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    upcoming_event = Event.objects.create(
+        created_by=admin_user,
+        **event_data,
+        status=Event.Status.PUBLISHED,
+    )
+
+    past_data = {
+        **event_data,
+        "slug": "past-event",
+        "start_date": timezone.now() - timedelta(days=2),
+        "end_date": timezone.now() - timedelta(days=1),
+    }
+    Event.objects.create(
+        created_by=admin_user,
+        **past_data,
+        status=Event.Status.PUBLISHED,
+    )
+
+    response = api_client.get(reverse("event_list"))
+
+    assert response.status_code == 200
+    assert response.data["count"] == 1
+    assert response.data["results"][0]["slug"] == upcoming_event.slug

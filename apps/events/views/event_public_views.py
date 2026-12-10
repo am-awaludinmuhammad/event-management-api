@@ -1,5 +1,6 @@
 from drf_spectacular.utils import extend_schema
 from django.db.models import Prefetch
+from django.utils import timezone
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
 
@@ -20,7 +21,8 @@ class EventListView(generics.ListAPIView):
 
     def get_queryset(self):
         return Event.objects.filter(
-            status=Event.Status.PUBLISHED
+            status=Event.Status.PUBLISHED,
+            start_date__gt=timezone.now(),
         )
 
 @extend_schema(tags=["Events"])
